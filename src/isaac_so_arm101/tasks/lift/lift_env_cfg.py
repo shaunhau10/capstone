@@ -9,6 +9,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 from dataclasses import MISSING
+import math
 
 import isaaclab.sim as sim_utils
 
@@ -34,16 +35,9 @@ from isaaclab.sim.spawners.from_files.from_files_cfg import GroundPlaneCfg, UsdF
 from isaaclab.utils import configclass
 from isaaclab.utils.assets import ISAAC_NUCLEUS_DIR
 
-# from isaaclab.utils.offset import OffsetCfg
-# from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
-# from isaaclab.utils.visualizer import FRAME_MARKER_CFG
-# from isaaclab.utils.assets import RigidBodyPropertiesCfg
-
-
 ##
 # Scene definition
 ##
-
 
 @configclass
 class ObjectTableSceneCfg(InteractiveSceneCfg):
@@ -95,12 +89,18 @@ class CommandsCfg:
         resampling_time_range=(5.0, 5.0),
         debug_vis=True,
         ranges=mdp.UniformPoseCommandCfg.Ranges(
-            pos_x=(-0.1, 0.1),
-            pos_y=(-0.3, -0.1),
-            pos_z=(0.2, 0.35),
+            # pos_x=(-0.1, 0.1), #original
+            # pos_y=(-0.3, -0.1),
+            # pos_z=(0.2, 0.35),
+            # roll=(0.0, 0.0),
+            # pitch=(0.0, 0.0),
+            # yaw=(0.0, 0.0),
+            pos_x=(0, 0.1), 
+            pos_y=(-0.25, -0.1),
+            pos_z=(0.4, 0.4),
             roll=(0.0, 0.0),
-            pitch=(0.0, 0.0),
-            yaw=(0.0, 0.0),
+            pitch=(-math.pi, -math.pi),
+            yaw=(-math.pi/2, -math.pi/2),
         ),
     )
 
@@ -117,7 +117,7 @@ class ActionsCfg:
 @configclass
 class ObservationsCfg:
     """Observation specifications for the MDP."""
-
+    
     @configclass
     class PolicyCfg(ObsGroup):
         """Observations for policy group."""
@@ -157,31 +157,64 @@ class EventCfg:
 class RewardsCfg:
     """Reward terms for the MDP."""
 
-    reaching_object = RewTerm(func=mdp.object_ee_distance, params={"std": 0.05}, weight=1.0)
+    reaching_object = RewTerm(
+        func=mdp.object_ee_distance, 
+        params={"std": 0.1}, 
+        weight=2.0)
 
-    lifting_object = RewTerm(func=mdp.object_is_lifted, params={"minimal_height": 0.025}, weight=15.0)
+    lifting_object = RewTerm(
+        func=mdp.object_is_lifted, 
+        params={"minimal_height": 0.035}, 
+        weight=10.0)
 
     object_goal_tracking = RewTerm(
         func=mdp.object_goal_distance,
-        params={"std": 0.3, "minimal_height": 0.025, "command_name": "object_pose"},
-        weight=16.0,
-    )
+        params={"std": 0.3, "minimal_height": 0.035, "command_name": "object_pose"},
+        weight=25.0)
 
     object_goal_tracking_fine_grained = RewTerm(
         func=mdp.object_goal_distance,
-        params={"std": 0.05, "minimal_height": 0.025, "command_name": "object_pose"},
-        weight=5.0,
-    )
-
+        params={"std": 0.05, "minimal_height": 0.035, "command_name": "object_pose"},
+        weight=25.0)
+    
     # action penalty
-    action_rate = RewTerm(func=mdp.action_rate_l2, weight=-1e-4)
-
+    action_rate = RewTerm(
+        func=mdp.action_rate_l2, 
+        weight=-1e-5)
+    
     joint_vel = RewTerm(
         func=mdp.joint_vel_l2,
-        weight=-1e-4,
-        params={"asset_cfg": SceneEntityCfg("robot")},
-    )
+        weight=-1e-5,
+        params={"asset_cfg": SceneEntityCfg("robot")})
 
+    # reaching_object = RewTerm(
+    #     func=mdp.object_ee_distance, 
+    #     params={"std": 0.05}, 
+    #     weight=1.0)
+
+    # lifting_object = RewTerm(
+    #     func=mdp.object_is_lifted, 
+    #     params={"minimal_height": 0.025}, 
+    #     weight=15.0)
+
+    # object_goal_tracking = RewTerm(
+    #     func=mdp.object_goal_distance,
+    #     params={"std": 0.3, "minimal_height": 0.025, "command_name": "object_pose"},
+    #     weight=16.0)
+
+    # object_goal_tracking_fine_grained = RewTerm(
+    #     func=mdp.object_goal_distance,
+    #     params={"std": 0.05, "minimal_height": 0.025, "command_name": "object_pose"},
+    #     weight=5.0)
+
+    # action_rate = RewTerm(
+    #     func=mdp.action_rate_l2, 
+    #     weight=-1e-4)
+    
+    # joint_vel = RewTerm(
+    #     func=mdp.joint_vel_l2,
+    #     params={"asset_cfg": SceneEntityCfg("robot")},
+    #     weight=-1e-4)
 
 @configclass
 class TerminationsCfg:
@@ -189,22 +222,22 @@ class TerminationsCfg:
 
     time_out = DoneTerm(func=mdp.time_out, time_out=True)
 
-    object_dropping = DoneTerm(
-        func=mdp.root_height_below_minimum, params={"minimum_height": -0.05, "asset_cfg": SceneEntityCfg("object")}
-    )
+    # object_dropping = DoneTerm(
+    #     func=mdp.root_height_below_minimum, 
+    #     params={"minimum_height": -0.05, "asset_cfg": SceneEntityCfg("object")})
 
 
 @configclass
 class CurriculumCfg:
     """Curriculum terms for the MDP."""
 
-    action_rate = CurrTerm(
-        func=mdp.modify_reward_weight, params={"term_name": "action_rate", "weight": -1e-1, "num_steps": 10000}
-    )
+    # action_rate = CurrTerm(
+    #     func=mdp.modify_reward_weight, 
+    #     params={"term_name": "action_rate", "weight": -1e-1, "num_steps": 10000})
 
-    joint_vel = CurrTerm(
-        func=mdp.modify_reward_weight, params={"term_name": "joint_vel", "weight": -1e-1, "num_steps": 10000}
-    )
+    # joint_vel = CurrTerm(
+    #     func=mdp.modify_reward_weight, 
+    #     params={"term_name": "joint_vel", "weight": -1e-1, "num_steps": 10000})
 
 
 ##
@@ -233,7 +266,8 @@ class LiftEnvCfg(ManagerBasedRLEnvCfg):
         # general settings
         self.decimation = 2
         self.episode_length_s = 5.0
-        self.viewer.eye = (2.5, 2.5, 1.5)
+        # self.viewer.eye = (3.5, 3.5, 1.5)
+        self.viewer.eye = (5.3, 3.3, 0.6)
         # simulation settings
         self.sim.dt = 0.01  # 100Hz
         self.sim.render_interval = self.decimation

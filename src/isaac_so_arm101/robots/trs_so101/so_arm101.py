@@ -34,9 +34,9 @@ SO_ARM101_CFG = ArticulationCfg(
         joint_pos={
             "shoulder_pan": 0.0,
             "shoulder_lift": 0.0,
-            "elbow_flex": -0.0,
+            "elbow_flex": 0.0,
             "wrist_flex": 1.57,
-            "wrist_roll": -0.0,
+            "wrist_roll": 0.0,
             "gripper": 0.0,
         },
         # Set initial joint velocities to zero
@@ -51,12 +51,12 @@ SO_ARM101_CFG = ArticulationCfg(
         # Jaw               moves: Only moving jaw              (~0.034kg)
         "arm": ImplicitActuatorCfg(
             joint_names_expr=["shoulder_.*", "elbow_flex", "wrist_.*"],
-            effort_limit_sim=1.9,
-            velocity_limit_sim=1.5,
+            effort_limit_sim=5,  #1.9,
+            velocity_limit_sim=2,
             stiffness={
                 "shoulder_pan": 200.0,  # Highest - moves all mass
                 "shoulder_lift": 170.0,  # Slightly less than rotation
-                "elbow_flex": 120.0,  # Reduced based on less mass
+                "elbow_flex": 170.0, #120 # Reduced based on less mass
                 "wrist_flex": 80.0,  # Reduced for less mass
                 "wrist_roll": 50.0,  # Low mass to move
             },
@@ -76,6 +76,6 @@ SO_ARM101_CFG = ArticulationCfg(
             damping=20.0,  # Increased from 10.0 to 20.0 for stability
         ),
     },
-    soft_joint_pos_limit_factor=0.9,
+    # soft_joint_pos_limit_factor=0.9,
 )
 

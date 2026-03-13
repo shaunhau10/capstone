@@ -26,7 +26,6 @@ from isaaclab.utils.math import combine_frame_transforms
 if TYPE_CHECKING:
     from isaaclab.envs import ManagerBasedRLEnv
 
-
 def object_reached_goal(
     env: ManagerBasedRLEnv,
     command_name: str = "object_pose",
@@ -56,3 +55,4 @@ def object_reached_goal(
 
     # rewarded if the object is lifted above the threshold
     return distance < threshold
+
